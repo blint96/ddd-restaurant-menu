@@ -1,0 +1,37 @@
+server {
+    listen 80;
+    server_name _;
+
+    access_log /dev/stdout;
+    error_log /dev/stderr;
+
+    # Ustawienie katalogu głównego (public/ z Symfony)
+    root /var/www/symfony/public;
+    index index.php index.html;
+
+    charset utf-8;
+
+    location / {
+        # Jeśli plik nie istnieje, przekieruj żądanie do index.php (dla routingu Symfony)
+        try_files $uri $uri/ /index.php$is_args$args;
+    }
+
+    # Obsługa plików .php
+    location ~ \.php$ {
+        # Odrzuć żądanie, jeśli plik nie istnieje
+        try_files $uri /index.php =404;
+
+        # Przekaż żądanie do kontenera PHP-FPM o nazwie 'php'
+        fastcgi_pass ${PHP_UPSTREAM}:9000;
+        
+        fastcgi_index index.php;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param PATH_INFO $fastcgi_path_info;
+    }
+
+    # Wyłączanie dostępu do ukrytych plików
+    location ~ /\. {
+        deny all;
+    }
+}

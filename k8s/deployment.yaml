@@ -1,0 +1,104 @@
+# TODO: change ghcr image paths to your own and add correct env vars for your app
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-deployment
+  namespace: app-production
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      # Secret do pullowania obrazów z GHCR
+      imagePullSecrets:
+        - name: ghcr-secret
+
+      # Czekaj na MySQL przed startem
+      initContainers:
+        - name: wait-for-mysql
+          image: busybox:1.35
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z mysql-service 3306; do
+                echo "Waiting for MySQL..."
+                sleep 2
+              done
+
+      containers:
+        # PHP-FPM
+        - name: php-fpm
+          image: ghcr.io/github_username/repo-name-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9000
+          envFrom:
+            - configMapRef:
+                name: api-config
+            - secretRef:
+                name: api-secrets
+          env:
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: mysql-password
+            - name: DATABASE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: mysql-user
+            - name: DATABASE_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: mysql-database
+            - name: DATABASE_URL
+              value: "mysql://$(DATABASE_USER):$(DATABASE_PASSWORD)@mysql-service:3306/$(DATABASE_NAME)?serverVersion=8.0"
+            - name: PUBLIC_URI
+              value: "https://api.cykfood.com"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-secret
+                  key: redis-password
+          volumeMounts:
+            - name: php-socket
+              mountPath: /var/run/php
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+
+        # Nginx
+        - name: nginx
+          image: ghcr.io/github_username/repo-name-api-nginx:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          env:
+            - name: PHP_UPSTREAM
+              value: "127.0.0.1"
+          volumeMounts:
+            - name: php-socket
+              mountPath: /var/run/php
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+
+      volumes:
+        - name: php-socket
+          emptyDir: {}

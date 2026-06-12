@@ -1,0 +1,15 @@
+# TODO: fill with correct data
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+  namespace: app-production
+data:
+  APP_ENV: "prod"
+  APP_DEBUG: "0"
+  DATABASE_URL: "mysql://symfony_user:password@mysql-service:3306/symfony_db?serverVersion=8.0"
+  CORS_ALLOW_ORIGIN: "^https?://(localhost|cykfood\\.com)(:[0-9]+)?$"
+  APP_URL: "https://cykfood.com"
+  TIMEZONE: "Europe/Warsaw"
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"

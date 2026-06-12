@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Shared\Domain\Command;
+
+interface CommandBusInterface
+{
+    public function dispatch(Command $command): void;
+
+    public function execute(Command $command): mixed;
+}

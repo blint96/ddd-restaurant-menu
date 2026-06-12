@@ -1,0 +1,4 @@
+api_routes:
+  resource: '../src/**/UI/Rest/*.php'
+  type: attribute
+  prefix: '/api/v1'
